@@ -1,0 +1,54 @@
+# Bench comparison: Cs-137 source in front of the LaBr crystal + the crystal's full intrinsic
+# activity (La-138 and the Ac-227 chain), truth pulses only (no waveform), for the
+# data-vs-simulation overlay of the 2026-08-05 bench run out to 4.2 MeV
+# (Mu2e-Shared/LaBr_pulse-finding/plot_sim_vs_data_full.py).
+#
+# Every truth pulse carries its origin (0 = source, 1 = La-138, 2 = Ac-227), so this one job
+# gives the full simulation AND each component. The "source only" curve can also be taken from
+# LaBrBenchCsOnly.fcl, which is the same source with the crystal's activity switched off.
+#
+# Relative scales (deliberately NOT equal, to keep the source pileup low; the plot script
+# reweights the source component to the measured Cs-137 photopeak / La-138 EC peak ratio,
+# because the Aug-2026 source activity and distance were not recorded with the data):
+#   source    : 311368 Bq, on axis 150 mm from the front face, activityScale 1, cone emission
+#   intrinsic : La-138 from composition (1.454 Bq/cm^3), Ac-227 chain 0.0101 Bq/cm^3 per
+#               member (bench mean of runs 125382/125385/125796), activityScale 50
+# 2e6 events x 1695 ns = 3.39 s, i.e. 170 s of intrinsic activity: ~87k La-138 decays,
+# ~2.9k alphas in the 2.4-3.8 MeV band (the 2026-08-05 run has ~1.1k).
+#
+# Run (gpvm):
+#   mu2e -c Offline/STMMC/fcl/LaBrBenchCsPlusIntrinsic.fcl 2>&1 | tee LaBrBenchCsPlusIntrinsic.log
+#   root -l -b -q 'Offline/STMMC/src/dumpLaBrTruthPulses.C("sim.LaBrBenchCsPlusIntrinsic.art","labr_bench_cs_plus_intrinsic_truth_pulses.csv","LaBrBenchCsPlusIntrinsic",2000000)'
+# Original author: Sena Clarke
+
+#include "Offline/STMMC/fcl/CalibrationSourcePlusIntrinsicToLaBrWaveform.fcl"
+
+process_name: LaBrBenchCsPlusIntrinsic
+
+source.maxEvents : 2000000
+
+# ---- source: Cs-137, on axis, 150 mm in front of the front face (front face at z = -38.1) ----
+physics.producers.calsource.isotope       : "Cs137"
+physics.producers.calsource.activity      : 311368.0
+physics.producers.calsource.elapsedDays   : 0.0
+physics.producers.calsource.coordinates   : "crystal"
+physics.producers.calsource.x             : 0.0
+physics.producers.calsource.y             : 0.0
+physics.producers.calsource.z             : -188.1
+physics.producers.calsource.activityScale : 1.0
+
+# ---- crystal: La-138 (computed) + Ac-227 chain at the bench value ----
+physics.producers.intrinsic.includeLa138       : true
+physics.producers.intrinsic.includeAc227       : true
+physics.producers.intrinsic.ac227ChainActivity : 0.0101
+physics.producers.intrinsic.activityScale      : 50.0
+
+# nMerge must equal maxEvents (one timeline, see LaBrTruthPulsesFromArt.fcl)
+physics.producers.TagPileup.nMerge : 2000000
+
+# Truth pulses only: no digitised waveform, and keep only the pulse list in the art file.
+physics.simulation_path : [calsource, intrinsic, genCombined, g4run, TruthPulses, TagPileup]
+outputs.fullOutput.fileName       : "sim.LaBrBenchCsPlusIntrinsic.art"
+outputs.fullOutput.outputCommands : [ "drop *_*_*_*", "keep mu2e::STMMCPulses_TagPileup_*_*" ]
+services.TFileService.fileName    : "nts.LaBrBenchCsPlusIntrinsic.root"
+services.SeedService.baseSeed     : 26

@@ -1,0 +1,20 @@
+# Bench comparison: the Cs-137 source ALONE (no La-138, no Ac-227), i.e. what the simulation
+# looks like before the crystal's self-activity is added. Same source, geometry and event count
+# as LaBrBenchCsPlusIntrinsic.fcl, so the two can be overlaid directly.
+#
+# Run (gpvm):
+#   mu2e -c Offline/STMMC/fcl/LaBrBenchCsOnly.fcl 2>&1 | tee LaBrBenchCsOnly.log
+#   root -l -b -q 'Offline/STMMC/src/dumpLaBrTruthPulses.C("sim.LaBrBenchCsOnly.art","labr_bench_cs_only_truth_pulses.csv","LaBrBenchCsOnly",2000000)'
+# Original author: Sena Clarke
+
+#include "Offline/STMMC/fcl/LaBrBenchCsPlusIntrinsic.fcl"
+
+process_name: LaBrBenchCsOnly
+
+# Crystal activity off: drop the intrinsic generator from the merger and the path.
+physics.producers.genCombined.inputTags : [ "calsource" ]
+physics.simulation_path : [calsource, genCombined, g4run, TruthPulses, TagPileup]
+
+outputs.fullOutput.fileName    : "sim.LaBrBenchCsOnly.art"
+services.TFileService.fileName : "nts.LaBrBenchCsOnly.root"
+services.SeedService.baseSeed  : 27
